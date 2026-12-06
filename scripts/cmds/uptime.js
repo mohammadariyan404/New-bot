@@ -71,8 +71,8 @@ function drawGlassCard(ctx, x, y, w, h, idx) {
 
 module.exports = {
   config: {
-    name: "uptime2",
-    aliases: ["upt2", "up2"],
+    name: "uptime",
+    aliases: ["upt", "up"],
     version: "17.0",
     author: "ARIYAN)",
     countDown: 8,
