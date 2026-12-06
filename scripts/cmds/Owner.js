@@ -15,7 +15,7 @@ module.exports = {
 
   onStart: async function ({ event, api, message, usersData }) {
     // এখানে তোমার নিজের ফেসবুক আইডি বসানো হয়েছে যাতে সবসময় তোমার প্রোফাইল শো করে
-    const ownerID = "61593785589368"; 
+    const ownerID = "61595801918962"; 
     
     try {
       const wait = await message.reply("⚡ abbu i's Coming please wait !");
