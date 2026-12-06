@@ -1,227 +1,239 @@
-"use strict";
+const fs = require("fs-extra");
+const path = require("path");
+const https = require("https");
+const { utils } = global;
 
-const { config } = global.GoatBot;
+const BRAND = "🪶 Aʀɪʏᴀɴ ➝ 🌷🩶💋";
+const GIF_URL = "https://i.imgur.com/GjdUc72.gif";
+const PROFILE = "https://m.me/mohammadariyan404";
 
-if (!global.prefixHandled) global.prefixHandled = new Set();
+// হেল্পার ফাংশন: জিআইএফ ফাইল ডাউনলোড করার জন্য
+function downloadGif(url, destination) {
+  return new Promise((resolve, reject) => {
+    const file = fs.createWriteStream(destination);
 
-function isHandled(event) {
-    const key = `${event.threadID}_${event.messageID}`;
+    https.get(url, response => {
+      if (response.statusCode !== 200) {
+        file.close();
+        fs.remove(destination);
+        return reject(new Error("GIF download failed"));
+      }
 
-    if (global.prefixHandled.has(key)) return true;
-
-    global.prefixHandled.add(key);
-    setTimeout(() => global.prefixHandled.delete(key), 10000);
-
-    return false;
-}
-
-function getUptime() {
-    const uptime = process.uptime();
-    const days = Math.floor(uptime / 86400);
-    const hours = Math.floor((uptime % 86400) / 3600);
-    const minutes = Math.floor((uptime % 3600) / 60);
-    const seconds = Math.floor(uptime % 60);
-
-    let result = "";
-
-    if (days) result += `${days}d `;
-    if (hours) result += `${hours}h `;
-    if (minutes) result += `${minutes}m `;
-
-    return result + `${seconds}s`;
-}
-
-function getPrefixInfo(threadPrefix) {
-    const systemPrefix = config.prefix || "!";
-    const groupPrefix = threadPrefix || systemPrefix;
-
-    return [
-        "┌──[ RAVEN AI ]",
-        "│",
-        `├─ SYSTEM_PREFIX : ${systemPrefix}`,
-        `├─ GROUP_PREFIX  : ${groupPrefix}`,
-        "├─ ADMIN         : Toshiro Editz",
-        `├─ UPTIME        : ${getUptime()}`,
-        "└─ STATUS        : ONLINE",
-        "└──────────────────"
-    ].join("\n");
+      response.pipe(file);
+      file.on("finish", () => file.close(resolve));
+    }).on("error", error => {
+      file.close();
+      fs.remove(destination);
+      reject(error);
+    });
+  });
 }
 
 module.exports = {
-    config: {
-        name: "prefix",
-        aliases: ["pfx", "pref"],
-        version: "4.2.0",
-        author: "Toshiro Editz",
-        countDown: 5,
-        role: 0,
-        category: "system",
-        shortDescription: {
-            en: "Show or change bot prefix"
-        },
-        longDescription: {
-            en: "Display prefix information or change the group prefix"
-        },
-        guide: {
-            en: "{pn}\n{pn} <new prefix>"
-        }
-    },
+	config: {
+		name: "prefix",
+		version: "2.3",
+		author: "ARIYAN",
+		countDown: 5,
+		role: 0,
+		description: "Cute premium prefix management system",
+		category: "config",
+		guide: {
+			en:
+				"🌷 {pn} <new prefix>\n" +
+				"╰ Change group prefix\n\n" +
+				"🌐 {pn} <new prefix> -g\n" +
+				"╰ Change global prefix (Admin only)\n\n" +
+				"🩶 {pn} reset\n" +
+				"╰ Reset group prefix\n\n" +
+				"💌 Type: prefix"
+		}
+	},
 
-    onStart: async function ({ api, event, args, threadsData }) {
-        const threadID = event.threadID;
+	langs: {
+		en: {
+			reset:
+				"╭───〔 🌷 PREFIX RESET 〕───╮\n" +
+				"│\n" +
+				"│ ✅ Prefix reset successfully!\n" +
+				"│ 🌐 Default: %1\n" +
+				"│\n" +
+				"╰────────────────╯\n\n" +
+				BRAND,
 
-        if (args[0]) {
-            const newPrefix = args[0];
+			onlyAdmin:
+				"🥺 Only bot admins can change the global prefix!",
 
-            if (newPrefix.length > 5) {
-                return api.sendMessage(
-                    "Prefix cannot be longer than 5 characters.",
-                    threadID,
-                    undefined,
-                    event.messageID
-                );
-            }
+			confirmGlobal:
+				"╭───〔 🌐 GLOBAL PREFIX 〕───╮\n" +
+				"│\n" +
+				"│ 💗 New prefix: %1\n" +
+				"│\n" +
+				"│ React to confirm this change.\n" +
+				"╰────────────────╯",
 
-            let threadInfo;
+			confirmThisThread:
+				"╭───〔 🌷 GROUP PREFIX 〕───╮\n" +
+				"│\n" +
+				"│ 🩶 New prefix: %1\n" +
+				"│\n" +
+				"│ React to confirm this change.\n" +
+				"╰────────────────╯",
 
-            try {
-                threadInfo = await api.getThreadInfo(threadID);
-            } catch (err) {
-                return api.sendMessage(
-                    "Unable to fetch group information.",
-                    threadID,
-                    undefined,
-                    event.messageID
-                );
-            }
+			successGlobal:
+				"╭───〔 🌐 SUCCESS 〕───╮\n" +
+				"│\n" +
+				"│ 💗 Global prefix updated!\n" +
+				"│ ✨ New prefix: %1\n" +
+				"╰────────────────╯\n\n" +
+				BRAND,
 
-            const admins = threadInfo.adminIDs || [];
-            const isGroupAdmin = admins.some(
-                admin => admin.id === event.senderID
-            );
+			successThisThread:
+				"╭───〔 🌷 SUCCESS 〕───╮\n" +
+				"│\n" +
+				"│ 🩶 Group prefix updated!\n" +
+				"│ ✨ New prefix: %1\n" +
+				"╰────────────────╯\n\n" +
+				BRAND,
 
-            const botAdmins = config.adminBot || [];
-            const isBotAdmin = botAdmins.includes(event.senderID);
+			myPrefix:
+				"╭───〔 🌷 PREFIX INFORMATION 〕───╮\n" +
+				"│\n" +
+				"│ 🪶 𝐁𝐫𝐚𝐧𝐝: Aʀɪʏᴀɴ\n" +
+				"│ 🌐 𝐆𝐥𝐨𝐛𝐚𝐥: %1\n" +
+				"│ 🛸 𝐆𝐫𝐨𝐮𝐩: %2\n" +
+				"│\n" +
+				"╰────────────────────╯\n\n" +
+				"💌 𝐂𝐎𝐍𝐍𝐄𝐂𝐓 𝐖𝐈𝐓𝐇 𝐌𝐄\n" +
+				"🌷 " + PROFILE + "\n\n" +
+				BRAND
+		}
+	},
 
-            if (!isGroupAdmin && !isBotAdmin) {
-                return api.sendMessage(
-                    "You need to be a group admin to change the prefix.",
-                    threadID,
-                    undefined,
-                    event.messageID
-                );
-            }
+	onStart: async function ({
+		message, role, args,
+		commandName, event,
+		threadsData, getLang
+	}) {
+		if (!args[0])
+			return message.SyntaxError();
 
-            const currentPrefix =
-                await threadsData.get(threadID, "data.prefix") ||
-                config.prefix;
+		if (args[0].toLowerCase() === "reset") {
+			await threadsData.set(
+				event.threadID,
+				null,
+				"data.prefix"
+			);
 
-            const confirmText = [
-                "PREFIX CHANGE CONFIRMATION",
-                "",
-                `Old Prefix: ${currentPrefix}`,
-                `New Prefix: ${newPrefix}`,
-                "",
-                "React with 👍 to confirm."
-            ].join("\n");
+			return message.reply(
+				getLang("reset", global.GoatBot.config.prefix)
+			);
+		}
 
-            const confirmMsg = await api.sendMessage(
-                confirmText,
-                threadID,
-                undefined,
-                event.messageID
-            );
+		const newPrefix = args[0];
 
-            if (!confirmMsg || !confirmMsg.messageID) return;
+		const setGlobal =
+			args[1]?.toLowerCase() === "-g" ||
+			args[1]?.toLowerCase() === "-ɢ";
 
-            if (!global.GoatBot.onReaction) {
-                global.GoatBot.onReaction = [];
-            }
+		if (setGlobal && role < 2)
+			return message.reply(getLang("onlyAdmin"));
 
-            global.GoatBot.onReaction.push({
-                name: "prefix",
-                messageID: confirmMsg.messageID,
-                author: event.senderID,
-                newPrefix,
-                threadID
-            });
+		const confirmationMsg = setGlobal
+			? getLang("confirmGlobal", newPrefix)
+			: getLang("confirmThisThread", newPrefix);
 
-            return;
-        }
+		const formSet = {
+			commandName,
+			author: event.senderID,
+			newPrefix,
+			setGlobal
+		};
 
-        if (isHandled(event)) return;
+		return message.reply(confirmationMsg, (err, info) => {
+			if (err || !info) return;
 
-        const threadPrefix = await threadsData.get(
-            threadID,
-            "data.prefix"
-        );
+			formSet.messageID = info.messageID;
 
-        return api.sendMessage(
-            {
-                body: getPrefixInfo(threadPrefix)
-            },
-            threadID,
-            undefined,
-            event.messageID
-        );
-    },
+			global.GoatBot.onReaction.set(
+				info.messageID,
+				formSet
+			);
+		});
+	},
 
-    onChat: async function ({ api, event, threadsData }) {
-        if (isHandled(event)) return;
+	onReaction: async function ({
+		message, threadsData,
+		event, Reaction, getLang
+	}) {
+		const { author, newPrefix, setGlobal } = Reaction;
 
-        const body = (event.body || "").trim().toLowerCase();
+		if (event.userID !== author)
+			return;
 
-        if (!["prefix", "prefix?", "pref", "pfx"].includes(body)) {
-            return;
-        }
+		if (setGlobal) {
+			global.GoatBot.config.prefix = newPrefix;
 
-        const threadPrefix = await threadsData.get(
-            event.threadID,
-            "data.prefix"
-        );
+			fs.writeFileSync(
+				global.client.dirConfig,
+				JSON.stringify(
+					global.GoatBot.config,
+					null,
+					2
+				)
+			);
 
-        return api.sendMessage(
-            {
-                body: getPrefixInfo(threadPrefix)
-            },
-            event.threadID,
-            undefined,
-            event.messageID
-        );
-    },
+			return message.reply(
+				getLang("successGlobal", newPrefix)
+			);
+		}
 
-    onReaction: async function ({ api, event, Reaction, threadsData }) {
-        const data = Reaction;
+		await threadsData.set(
+			event.threadID,
+			newPrefix,
+			"data.prefix"
+		);
 
-        if (!data || data.name !== "prefix") return;
-        if (event.userID !== data.author) return;
-        if (event.threadID !== data.threadID) return;
-        if (event.reaction !== "👍") return;
+		return message.reply(
+			getLang("successThisThread", newPrefix)
+		);
+	},
 
-        try {
-            await threadsData.set(
-                data.threadID,
-                data.newPrefix,
-                "data.prefix"
-            );
+	onChat: async function ({
+		event, message, getLang
+	}) {
+		if (
+			event.body &&
+			event.body.trim().toLowerCase() === "prefix"
+		) {
+			const threadPrefix =
+				utils.getPrefix(event.threadID);
 
-            await api.sendMessage(
-                `Prefix successfully changed to: ${data.newPrefix}`,
-                data.threadID
-            );
-        } catch (err) {
-            await api.sendMessage(
-                "Failed to update prefix.",
-                data.threadID
-            );
-        }
+			const textBody = getLang(
+				"myPrefix",
+				global.GoatBot.config.prefix,
+				threadPrefix
+			);
 
-        const index = global.GoatBot.onReaction.findIndex(
-            item => item.messageID === data.messageID
-        );
+			const cacheFolder = path.join(__dirname, "cache");
+			const filePath = path.join(cacheFolder, "prefix_anim.gif");
 
-        if (index !== -1) {
-            global.GoatBot.onReaction.splice(index, 1);
-        }
-    }
+			try {
+				await fs.ensureDir(cacheFolder);
+
+				if (!(await fs.pathExists(filePath))) {
+					await downloadGif(GIF_URL, filePath);
+				}
+
+				return message.reply({
+					body: textBody,
+					attachment: fs.createReadStream(filePath)
+				});
+			}
+			catch (err) {
+				console.error("[PREFIX GIF ERROR - Fallback to text]", err);
+				return message.reply(textBody);
+			}
+		}
+	}
 };
